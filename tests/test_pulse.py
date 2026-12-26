@@ -171,5 +171,79 @@ class InstallTests(unittest.TestCase):
                 self.assertFalse(settings.exists())
 
 
+class PresetTests(unittest.TestCase):
+    def test_all_in_one_layout(self):
+        data = defaults()
+        data.update(active="random", random_pool=list(data["presets"]))
+        anim = Animation(data)
+        rows = tomllib.loads(manage.render("", anim))["ui"]["sidebar"]["agents"]["rows"]
+        self.assertLessEqual(len(rows[0]), 16)
+        self.assertEqual(len(anim.working), 12)
+        rules = {
+            (cell["token"][1:], rule["equals"]): rule["fg"]
+            for cell in rows[0]
+            if isinstance(cell, dict)
+            for rule in cell.get("rules", [])
+        }
+        for frames in anim.working.values():
+            for key, mark, col in frames:
+                self.assertEqual(rules[key, mark], col)
+        manage.choose(data, None)
+        self.assertEqual(data["active"], "star")
+
+    def test_random_per_task(self):
+        data = defaults()
+        data.update(active="random", agents={"codex": "moon"})
+        t = Tracker(data)
+        a = dict(agent="Claude", pane_id="a", agent_status="working")
+        with patch("pulse.random.choice", side_effect=["dots", "pulse"]) as choice:
+            for status in ("working", "working", "blocked", "working"):
+                t.update({**a, "agent_status": status}, 0, 1.5)
+                self.assertEqual(t.selections["a"], "dots")
+            t.update({**a, "agent": "Codex", "pane_id": "b"}, 1, 1.5)
+            self.assertEqual(t.selections["b"], "moon")
+            t.update({**a, "agent_status": "idle"}, 2, 1.5)
+            t.update(a, 3, 1.5)
+            self.assertEqual(t.selections["a"], "pulse")
+            self.assertEqual(choice.call_count, 2)
+            t.prune({"b"})
+            self.assertEqual(t.selections, {"b": "moon"})
+
+    def test_focus_and_timer(self):
+        t = Tracker(defaults())
+
+        def state(now, status, focus):
+            return t.update(
+                dict(pane_id="a", focused=focus, agent_status=status), now, 1.5
+            )[0]
+
+        state(0, "working", True)
+        self.assertEqual(state(1, "idle", True), "done")
+        self.assertEqual(state(5.99, "idle", True), "done")
+        self.assertEqual(state(6, "idle", True), "idle")
+        state(7, "working", False)
+        self.assertEqual(state(8, "done", False), "done")
+        self.assertEqual(state(90, "done", False), "done")
+        self.assertEqual(state(91, "idle", True), "idle")
+        self.assertEqual(state(92, "idle", False), "idle")
+
+    def test_bad_settings(self):
+        for change in (
+            dict(agents={"codex": "missing"}),
+            dict(random_pool=[]),
+            dict(random_pool=["unknown"]),
+            dict(completion={"hold_seconds": -1}),
+            dict(completion={"until_seen": 1}),
+        ):
+            with self.assertRaises(ValueError):
+                Animation({**defaults(), **change})
+        data = defaults()
+        data.update(active="random", random_pool=list(data["presets"]))
+        for spec in data["presets"].values():
+            spec["frames"] = "x" * 32
+        with self.assertRaises(ValueError):
+            Animation(data)
+
+
 if __name__ == "__main__":
     unittest.main()

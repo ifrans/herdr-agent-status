@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from pulse import DEFAULTS, Animation, validate
+from pulse import DEFAULTS, Animation, pool, validate
 from runtime import HOME, ID, ROOT, SETTINGS, api, busy, start, stop
 
 CFG = (
@@ -84,6 +85,10 @@ def render(text, animation):
     parsed = tomllib.loads(out)
     # Confirm the inserted cells landed in the intended array, not a comment.
     new = parsed["ui"]["sidebar"]["agents"]["rows"]
+    if any(len(row) > 16 for row in new):
+        raise ValueError(
+            "Too many sidebar fields. Reduce the presets in use or shorten the row."
+        )
     expected = tomllib.loads("cells=[" + cells + "]")["cells"]
     if kind == "token":
         wanted = [
@@ -124,14 +129,18 @@ def settings():
 def choose(data, name):
     names = list(data["presets"])
     if name is None:
-        name = names[(names.index(data["active"]) + 1) % len(names)]
-    if name not in names:
-        raise ValueError("Unknown preset. Choose " + ", ".join(names))
+        current = data["active"]
+        index = -1 if current == "random" else names.index(current)
+        name = names[(index + 1) % len(names)]
+    if name not in names and name != "random":
+        raise ValueError("Unknown preset. Choose " + ", ".join([*names, "random"]))
     data["active"] = name
 
 
 def preview(data):
-    anim = Animation(data)
+    if data["active"] == "random":
+        data = {**data, "active": random.choice(pool(data))}
+    anim = Animation({**data, "agents": {}})
     start_at = time.monotonic()
     while time.monotonic() - start_at < anim.seconds["working"] * 2:
         mark = anim.sample("working", time.monotonic() - start_at)
@@ -228,6 +237,8 @@ def main():
             "list",
             "use",
             "next",
+            "pick",
+            "open",
             "preview",
         ],
     )
@@ -237,6 +248,16 @@ def main():
         args.name and args.command not in ("use", "preview")
     ):
         parser.error("Only use NAME and preview [NAME] accept a preset.")
+    if args.command == "open":
+        cli("plugin", "pane", "open", "--plugin", ID, "--entrypoint", "picker")
+        return
+    if args.command == "pick":
+        from picker import pick
+
+        args.name = pick(settings())
+        if args.name is None:
+            return
+        args.command = "use"
     if args.command in ("list", "preview"):
         data = settings()
         if args.name:
@@ -252,6 +273,7 @@ def main():
                     spec["frames"],
                     str(spec["seconds"]) + "s",
                 )
+            print("*" if data["active"] == "random" else " ", "random per task")
         return
     if args.command == "start":
         if CFG.exists() and BEGIN in CFG.read_text() and SETTINGS.exists():

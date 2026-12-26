@@ -27,7 +27,7 @@ d.text(
     fill="#9AABBD",
 )
 d.line((43, 82, 1015, 82), fill="#373C48", width=2)
-d.line((541, 117, 541, 321), fill="#373C48", width=2)
+d.line((412, 117, 412, 321), fill="#373C48", width=2)
 data = json.loads(DEFAULTS.read_text())
 anims = {name: Animation({**data, "active": name}) for name in data["presets"]}
 
@@ -46,14 +46,7 @@ for i, (state, task) in enumerate(
 ):
     write(94, 133 + i * 55, task)
 for i, name in enumerate(anims):
-    write(643, 133 + i * 55, name)
-    d.text(
-        (1008, 133 + i * 55),
-        f"{anims[name].seconds['working']:.1f} s",
-        font=label,
-        fill="#9AABBD",
-        anchor="rm",
-    )
+    write(477 + (i // 4) * 203, 133 + i % 4 * 55, name)
 
 
 def render(t):
@@ -78,7 +71,7 @@ def render(t):
     for i, status in enumerate(["working", "blocked", "done", "idle"]):
         put(55, 133 + i * 55, anims["star"].sample(status, t))
     for i, anim in enumerate(anims.values()):
-        put(597, 133 + i * 55, anim.sample("working", t))
+        put(444 + (i // 4) * 203, 133 + i % 4 * 55, anim.sample("working", t))
     return image
 
 

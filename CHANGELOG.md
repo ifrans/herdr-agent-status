@@ -2,6 +2,8 @@
 
 ## 0.3.0 (unreleased)
 
+- Added twelve built-in animations, a live picker, per-agent overrides and a random pool.
+- Added a five-second completion check with a 1.5-second fade and persistent unseen checks.
 - Added a two-cycle preview that works without installing the plugin.
 - Moved personal presets to the directory reported by `herdr plugin config-dir herdr-pulse`.
 - Added support for a default sidebar and a reversible edit for customized Agents rows.

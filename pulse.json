@@ -1,11 +1,22 @@
 {
   "fps": 24,
   "active": "star",
+  "agents": {},
+  "random_pool": ["star", "dots", "pulse"],
+  "completion": {"hold_seconds": 5, "fade_seconds": 1.5, "until_seen": true},
   "presets": {
     "star":  {"mode": "breathe", "frames": "·✢✳✻✽", "seconds": 1.8, "colors": ["#965035", "#FFAB76"]},
     "dots":  {"mode": "loop", "frames": "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏", "seconds": 1.2, "colors": ["#ED945E", "#ED945E"]},
     "pulse": {"mode": "breathe", "frames": "●", "seconds": 1.8, "colors": ["#285C75", "#62E1FF"]},
-    "wave":  {"mode": "loop", "frames": "▁▂▃▄▅▆▇█▇▆▅▄▃▂", "seconds": 1.4, "colors": ["#7C78D4", "#D8B4FE"]}
+    "wave":  {"mode": "loop", "frames": "▁▂▃▄▅▆▇█▇▆▅▄▃▂", "seconds": 1.4, "colors": ["#7C78D4", "#D8B4FE"]},
+    "moon": {"mode": "loop", "frames": "◐◓◑◒", "seconds": 1.0, "colors": ["#90ABEF", "#CFDFFF"]},
+    "arc": {"mode": "loop", "frames": "◜◠◝◞◡◟", "seconds": 0.9, "colors": ["#5DADA9", "#A6F3DF"]},
+    "braille": {"mode": "loop", "frames": "⣷⣯⣟⡿⢿⣻⣽⣾", "seconds": 1.0, "colors": ["#C28CFE", "#E3CEFF"]},
+    "diamond": {"mode": "breathe", "frames": "⋄◇◆", "seconds": 2.0, "colors": ["#54708D", "#A9E3FE"]},
+    "sparkle": {"mode": "breathe", "frames": "·✧✦", "seconds": 1.5, "colors": ["#8B6746", "#FFD483"]},
+    "bounce": {"mode": "loop", "frames": "⠁⠂⠄⡀⢀⠠⠐⠈", "seconds": 1.0, "colors": ["#F58B98", "#FFBFAA"]},
+    "triangle": {"mode": "loop", "frames": "◢◣◤◥", "seconds": 0.9, "colors": ["#67B6AB", "#AFF0D6"]},
+    "minimal": {"mode": "breathe", "frames": "·•●", "seconds": 1.6, "colors": ["#6F7480", "#E2E5EB"]}
   },
   "icons": {"blocked": "?", "done": "✓", "idle": "○", "unknown": "·"},
   "blocked": [3.0, "#885B27", "#FFD070"],

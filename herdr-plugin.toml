@@ -18,3 +18,16 @@ command = ["sh", "launch.sh", "next"]
 id = "restore"
 title = "Stop Pulse and restore the sidebar"
 command = ["sh", "launch.sh", "restore"]
+
+[[panes]]
+id = "picker"
+title = "Pulse animations"
+placement = "popup"
+width = "70%"
+height = 20
+command = ["sh", "launch.sh", "pick"]
+
+[[actions]]
+id = "pick"
+title = "Choose animation"
+command = ["sh", "launch.sh", "open"]

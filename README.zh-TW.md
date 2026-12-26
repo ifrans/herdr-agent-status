@@ -4,16 +4,16 @@
 
 在 [Herdr TUI](https://herdr.dev) 的 Agents 側欄，讓每個任務用一個符號顯示進度。工作時播放動畫，等待輸入時顯示問號，完成後亮起綠色對勾。
 
-![四種工作動畫與任務狀態示意](docs/preview.gif)
+![四種任務狀態與十二種工作動畫](docs/preview.gif)
 
-這張示意圖由插件的動畫引擎產生。實際使用時所有工作中的 Agent 共用一套預設，字形與間距取決於終端。
+示意圖由插件的動畫引擎產生。字形與間距取決於終端。
 
 | 符號 | 狀態 |
 | --- | --- |
-| ✻ | 工作中。可選橙色呼吸星號、旋轉點陣、青色呼吸燈或紫色波浪。 |
+| ✻ | 工作中。預設為橙色呼吸星號，可為不同 Agent 選擇不同動畫。 |
 | ? | 等待輸入。琥珀色問號每三秒呼吸一次。 |
-| ✓ | 已完成。明亮的綠色逐漸變柔和，Herdr 維持 done 時保留對勾。 |
-| ○ | 空閒。若目前的任務完成後直接回到空閒，仍會短暫顯示對勾。 |
+| ✓ | 當前會話完成後顯示 5 秒，前 1.5 秒由亮綠漸變為柔和綠。背景會話保留對勾直到你切回查看。 |
+| ○ | 空閒。完成提示結束或切回已完成的背景會話後顯示。 |
 | · | 未知狀態。 |
 
 ## 先預覽
@@ -46,12 +46,30 @@ sh launch.sh install
 
 ## 切換與新增動畫
 
+在 Herdr 內執行 `herdr plugin action invoke herdr-pulse.pick` 開啟即時預覽，也可以在專案目錄執行 `sh launch.sh pick`。用 ↑ ↓ 移動，Enter 套用，Esc 取消。星號標示目前的全域設定。
+
+`star`, `dots`, `pulse`, `wave`, `moon`, `arc`, `braille`, `diamond`, `sparkle`, `bounce`, `triangle`, `minimal`
+
 ```sh
+sh launch.sh use random
 sh launch.sh use dots
 sh launch.sh next
 ```
 
 在任意目錄都能執行 `herdr plugin action invoke herdr-pulse.next`。切換會重新載入側欄規則和 Pulse 背景程序，保留現有終端會話。
+
+在個人 `pulse.json` 頂層合併以下欄位，保留原本的 `presets` 等設定。儲存後執行 `sh launch.sh configure`。
+
+```json
+{
+  "active": "random",
+  "random_pool": ["star", "dots", "pulse"],
+  "agents": {"codex": "dots", "claude": "star", "gemini": "sparkle", "opencode": "wave"},
+  "completion": {"hold_seconds": 5, "fade_seconds": 1.5, "until_seen": true}
+}
+```
+
+`agents` 使用小寫名稱，優先於全域選擇，預設為空。上例中未指定的 Agent 每輪工作從 `random_pool` 抽一次，等待確認時保留原選擇。重新載入插件會重設抽選和計時。設 `until_seen` 為 `false` 讓背景會話也按時間清除對勾。
 
 執行 `herdr plugin config-dir herdr-pulse` 找到個人設定目錄。編輯其中的 `pulse.json`，在 `presets` 物件內新增下列成員，與上一項用逗號隔開。儲存後執行 `sh launch.sh use mint`。
 
@@ -81,8 +99,8 @@ sh launch.sh remove
 
 ## 運作方式與隱私
 
-一個 Python 背景程序透過 Herdr 本機 Unix socket 讀取 Agent 清單，只寫入顯示用的欄位。每種動態狀態使用兩組最多 16 條顏色規則，以零寬字元選擇明暗。圖標後方的分隔點由 Herdr 控制。沒有動畫時每 400 毫秒檢查一次。若背景程序中斷，狀態欄位會在四秒後過期，可執行 `sh launch.sh configure` 恢復。
+一個 Python 背景程序透過 Herdr 本機 Unix socket 讀取 Agent 清單，只寫入顯示用的欄位。工作動畫最多共用 128 條顏色規則，每組最多 16 條，以零寬字元選擇明暗。圖標後方的分隔點由 Herdr 控制。沒有動畫時每 400 毫秒檢查一次。若背景程序中斷，狀態欄位會在四秒後過期，可執行 `sh launch.sh configure` 恢復。
 
-插件不讀取終端捲動歷史，也不對外傳送資料。Herdr 傳回的清單可能包含標題和工作目錄。插件使用識別碼、任務狀態、完成次數和顯示欄位。啟動失敗時請查看個人設定目錄內的 `worker.log`，分享前請遮蔽私人路徑。
+插件不讀取終端捲動歷史，也不對外傳送資料。Herdr 傳回的清單可能包含標題和工作目錄。插件使用識別碼、Agent 名稱、焦點、任務狀態、完成次數和顯示欄位。啟動失敗時請查看個人設定目錄內的 `worker.log`，分享前請遮蔽私人路徑。
 
 本專案由社群獨立開發，採用 [MIT 授權](LICENSE)。

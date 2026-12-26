@@ -100,7 +100,7 @@ def run():
     except BlockingIOError:
         return
     inode = SOCK.stat().st_ino
-    tracker = Tracker()
+    tracker = Tracker(animation.data)
     check_at = 0
     sent = {}
     try:
@@ -123,7 +123,9 @@ def run():
                 live.add(agent.get("terminal_id") or pane)
                 fade = animation.seconds["done"]
                 state, age = tracker.update(agent, now, fade)
-                pair = animation.sample(state, age)[:2]
+                pair = animation.sample(
+                    state, age, tracker.selections.get(agent.get("terminal_id") or pane)
+                )[:2]
                 moving |= state in ("working", "blocked") or (
                     state == "done" and age < fade
                 )
@@ -136,8 +138,7 @@ def run():
                     except (OSError, ValueError, RuntimeError):
                         continue
                     sent[pane] = now
-            for key in tracker.history.keys() - live:
-                del tracker.history[key]
+            tracker.prune(live)
             for pane in sent.keys() - {a["pane_id"] for a in agents}:
                 del sent[pane]
             time.sleep(

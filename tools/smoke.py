@@ -2,6 +2,8 @@
 
 import json
 import os
+import pty
+import select
 import subprocess
 import sys
 import tempfile
@@ -36,7 +38,7 @@ def test(home):
         return command(sys.executable, str(ROOT / "manage.py"), *args)
 
     def wait(check):
-        for _ in range(80):
+        for _ in range(140):
             if check():
                 return
             time.sleep(0.075)
@@ -92,7 +94,34 @@ def test(home):
         wait(lambda: glyph() in set("✢✳✻✽"))
         herdr("plugin", "action", "invoke", "herdr-pulse.next")
         wait(lambda: glyph() in set("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"))
-        pulse("use", "wave")
+        herdr("plugin", "action", "invoke", "herdr-pulse.pick")
+        master, slave = pty.openpty()
+        try:
+            with subprocess.Popen(
+                [sys.executable, str(ROOT / "manage.py"), "pick"],
+                env=env,
+                cwd=home,
+                stdin=slave,
+                stdout=slave,
+            ) as proc:
+                try:
+                    assert select.select([master], [], [], 5)[0]
+                    assert b"PULSE" in os.read(master, 8192)
+                    os.write(master, b"\x1b[B\x1b[B\r")
+
+                    def exited():
+                        if select.select([master], [], [], 0.05)[0]:
+                            os.read(master, 8192)
+                        return proc.poll() is not None
+
+                    wait(exited)
+                    assert proc.returncode == 0
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+        finally:
+            os.close(master)
+            os.close(slave)
         wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
         report("blocked")
         wait(lambda: glyph() == "?")
@@ -100,6 +129,18 @@ def test(home):
         wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
         report("idle")
         wait(lambda: glyph() == "✓")
+        wait(lambda: glyph() == "○")
+        workspace = json.loads(herdr("agent", "list"))["result"]["agents"][0][
+            "workspace_id"
+        ]
+        herdr("workspace", "create", "--cwd", str(home), "--focus")
+        report("working")
+        wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
+        report("idle")
+        wait(lambda: glyph() == "✓")
+        time.sleep(5.5)
+        assert glyph() == "✓"
+        herdr("workspace", "focus", workspace)
         wait(lambda: glyph() == "○")
         herdr("server", "stop")
         server.wait(timeout=5)
@@ -110,12 +151,21 @@ def test(home):
         ]["root_pane"]["pane_id"]
         report("working")
         wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
+        settings = config.parent / "plugins/config/herdr-pulse/pulse.json"
+        data = json.loads(settings.read_text())
+        data.update(
+            active="random", random_pool=list(data["presets"]), agents={"codex": "moon"}
+        )
+        settings.write_text(json.dumps(data))
+        pulse("configure")
+        herdr("config", "check")
+        wait(lambda: glyph() in set("◐◓◑◒"))
         pulse("remove")
         wait(lambda: not glyph())
         assert config.read_bytes() == original
         assert not json.loads(herdr("plugin", "list", "--json"))["result"]["plugins"]
         print(
-            "PASS: isolated install, next, switch, state transitions, restart and exact restore"
+            "PASS: isolated install, next, picker, per-agent override, state transitions, restart and exact restore"
         )
     finally:
         try:
