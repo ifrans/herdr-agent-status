@@ -1,0 +1,88 @@
+# Herdr Pulse
+
+[English](README.md) · [參與開發](CONTRIBUTING.md) · [MIT 授權](LICENSE)
+
+在 [Herdr TUI](https://herdr.dev) 的 Agents 側欄，讓每個任務用一個符號顯示進度。工作時播放動畫，等待輸入時顯示問號，完成後亮起綠色對勾。
+
+![四種工作動畫與任務狀態示意](docs/preview.gif)
+
+這張示意圖由插件的動畫引擎產生。實際使用時所有工作中的 Agent 共用一套預設，字形與間距取決於終端。
+
+| 符號 | 狀態 |
+| --- | --- |
+| ✻ | 工作中。可選橙色呼吸星號、旋轉點陣、青色呼吸燈或紫色波浪。 |
+| ? | 等待輸入。琥珀色問號每三秒呼吸一次。 |
+| ✓ | 已完成。明亮的綠色逐漸變柔和，Herdr 維持 done 時保留對勾。 |
+| ○ | 空閒。若目前的任務完成後直接回到空閒，仍會短暫顯示對勾。 |
+| · | 未知狀態。 |
+
+## 先預覽
+
+在專案目錄執行。預覽不寫入設定，無需啟動 Herdr。
+
+```sh
+sh launch.sh list
+sh launch.sh preview star
+sh launch.sh preview dots
+```
+
+## 安裝本機版本
+
+使用 Herdr TUI 0.9.5、Python 3.11 以上及支援真彩色的終端。執行時只用 Python 標準函式庫，無需額外字型。已在 macOS 和 Ghostty 環境測試，Linux 仍待實機驗證。目前支援預設本機會話。
+
+將專案資料夾放在長期保留的位置。Herdr 會連結至這個目錄。保持 Herdr 伺服器運作，在專案目錄執行下列指令。
+
+```sh
+sh launch.sh install
+```
+
+第一次變更前會備份既有的 Herdr 設定。安裝程式只替換 Agents 列中一個普通的 `"state_icon"`。如果沒有 Agents 區段，會建立預設列。設定經驗證後重新載入，保留其他側欄、主題和快捷鍵。複雜的自訂配置可能需要手動調整。個別 Agent 的專屬列設定仍然優先。
+
+如果已安裝 0.2 本機原型，請先保存舊版的 `pulse.json`，在舊資料夾執行 `python3 manage.py remove`，再安裝新版。兩個版本不能同時啟用。
+
+### 透過 Herdr 插件管理器安裝時
+
+首次執行 `herdr plugin action invoke herdr-pulse.configure` 才會修改側欄。日後編輯個人設定後可用同一指令套用。移除時先執行 `herdr plugin action invoke herdr-pulse.restore`，等原生側欄恢復後，再執行 `herdr plugin uninstall herdr-pulse`。請勿同時連結另一份副本。
+
+## 切換與新增動畫
+
+```sh
+sh launch.sh use dots
+sh launch.sh next
+```
+
+在任意目錄都能執行 `herdr plugin action invoke herdr-pulse.next`。切換會重新載入側欄規則和 Pulse 背景程序，保留現有終端會話。
+
+執行 `herdr plugin config-dir herdr-pulse` 找到個人設定目錄。編輯其中的 `pulse.json`，在 `presets` 物件內新增下列成員，與上一項用逗號隔開。儲存後執行 `sh launch.sh use mint`。
+
+```json
+"mint": {
+  "mode": "breathe",
+  "frames": "·✧✦",
+  "seconds": 2.0,
+  "colors": ["#276756", "#89F5C5"]
+}
+```
+
+- `breathe` 按亮度往返播放。只填一個符號即可固定字形。
+- `loop` 依序循環播放。兩個顏色填相同的值即可固定亮度。
+- 使用 1 至 32 個單格字元，避免表情符號或全形字。週期為 0.2 至 60 秒，顏色使用六位十六進位 RGB。週期過短可能跳幀。
+- `fps` 可設為 5 至 30，預設為 24。其餘狀態由 `icons`、`blocked`、`done` 和 `idle` 控制。修改後執行 `sh launch.sh configure` 套用。
+
+## 移除
+
+刪除專案資料夾前，先在目錄中執行以下指令。
+
+```sh
+sh launch.sh remove
+```
+
+此指令會停止背景程序、復原原生狀態欄並取消連結，保留個人預設和備份。如果手動修改過插件產生的區塊，程式會停止覆寫。請先保留自己的改動，再對照 `config.toml.pre-pulse-*` 備份合併設定。
+
+## 運作方式與隱私
+
+一個 Python 背景程序透過 Herdr 本機 Unix socket 讀取 Agent 清單，只寫入顯示用的欄位。每種動態狀態使用兩組最多 16 條顏色規則，以零寬字元選擇明暗。圖標後方的分隔點由 Herdr 控制。沒有動畫時每 400 毫秒檢查一次。若背景程序中斷，狀態欄位會在四秒後過期，可執行 `sh launch.sh configure` 恢復。
+
+插件不讀取終端捲動歷史，也不對外傳送資料。Herdr 傳回的清單可能包含標題和工作目錄。插件使用識別碼、任務狀態、完成次數和顯示欄位。啟動失敗時請查看個人設定目錄內的 `worker.log`，分享前請遮蔽私人路徑。
+
+本專案由社群獨立開發，採用 [MIT 授權](LICENSE)。

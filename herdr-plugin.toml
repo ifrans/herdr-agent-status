@@ -1,0 +1,20 @@
+id = "herdr-pulse"
+name = "Herdr Pulse"
+version = "0.3.0"
+min_herdr_version = "0.9.5"
+platforms = ["macos", "linux"]
+description = "One animated status light for each agent in the Herdr TUI."
+[[startup]]
+command = ["sh", "launch.sh", "start"]
+[[actions]]
+id = "configure"
+title = "Set up or refresh Pulse"
+command = ["sh", "launch.sh", "configure"]
+[[actions]]
+id = "next"
+title = "Next animation"
+command = ["sh", "launch.sh", "next"]
+[[actions]]
+id = "restore"
+title = "Stop Pulse and restore the sidebar"
+command = ["sh", "launch.sh", "restore"]

@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.3.0 (unreleased)
+
+- Added a two-cycle preview that works without installing the plugin.
+- Moved personal presets to the directory reported by `herdr plugin config-dir herdr-pulse`.
+- Added support for a default sidebar and a reversible edit for customized Agents rows.
+- Added config validation, rollback, a cooperative worker stop and a check for hand-edited blocks.
+- Added an isolated Herdr smoke test, unit tests, a terminal animation demo and Traditional Chinese documentation.
+
+### Migration from 0.2
+
+The prototype used the plugin ID `local.herdr-pulse` and edited its own checkout. Save any custom presets, remove the prototype using its own copy of `manage.py` and then install 0.3. Apply compatible presets in the new personal settings file. The new plugin does not replace the running prototype automatically.
+
+## 0.2.0 (local prototype)
+
+Added named presets and a next-animation action.
+
+## 0.1.0 (local prototype)
+
+Introduced per-pane RGB status lights and a completion fade.

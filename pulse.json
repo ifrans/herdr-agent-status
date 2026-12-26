@@ -1,0 +1,14 @@
+{
+  "fps": 24,
+  "active": "star",
+  "presets": {
+    "star":  {"mode": "breathe", "frames": "·✢✳✻✽", "seconds": 1.8, "colors": ["#965035", "#FFAB76"]},
+    "dots":  {"mode": "loop", "frames": "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏", "seconds": 1.2, "colors": ["#ED945E", "#ED945E"]},
+    "pulse": {"mode": "breathe", "frames": "●", "seconds": 1.8, "colors": ["#285C75", "#62E1FF"]},
+    "wave":  {"mode": "loop", "frames": "▁▂▃▄▅▆▇█▇▆▅▄▃▂", "seconds": 1.4, "colors": ["#7C78D4", "#D8B4FE"]}
+  },
+  "icons": {"blocked": "?", "done": "✓", "idle": "○", "unknown": "·"},
+  "blocked": [3.0, "#885B27", "#FFD070"],
+  "done": [1.5, "#53B989", "#A7FFD0"],
+  "idle": "#9399A4"
+}

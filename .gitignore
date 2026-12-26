@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+.ruff_cache/
+.coverage
+*.log
+*.lock
+.env*
+dist/
