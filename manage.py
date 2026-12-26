@@ -1,4 +1,4 @@
-"""Install, preview, configure and remove Herdr Prism."""
+"""Install, preview, configure and remove Herdr Agent Status."""
 
 import argparse
 import fcntl
@@ -15,14 +15,14 @@ import time
 import tomllib
 from pathlib import Path
 
-from prism import DEFAULTS, Animation, pool, validate
+from agent_status import DEFAULTS, Animation, pool, validate
 from runtime import HOME, ID, ROOT, SETTINGS, api, busy, start, stop
 
 CFG = (
     Path(os.getenv("HERDR_CONFIG_PATH") or HOME / "config.toml").expanduser().resolve()
 )
-BEGIN = "# >>> herdr-prism "
-END = "# <<< herdr-prism"
+BEGIN = "# >>> herdr-agent-status "
+END = "# <<< herdr-agent-status"
 MARKERS = {"token": '"state_icon"', "append": ""}
 
 
@@ -34,14 +34,16 @@ def restore(text):
     if BEGIN not in text and END not in text:
         return text
     if text.count(BEGIN) != 1 or text.count(END) != 1:
-        raise ValueError("Ambiguous Prism markers. Restore the config backup first.")
+        raise ValueError(
+            "Ambiguous Agent Status markers. Restore the config backup first."
+        )
     before, rest = text.split(BEGIN)
     header, rest = rest.split("\n", 1)
     kind, check = header.split()
     body, after = rest.split(END)
     if kind not in MARKERS or digest(body) != check or not after.startswith("\n"):
         raise ValueError(
-            "The generated Prism block was edited. Preserve your changes before restoring."
+            "The generated Agent Status block was edited. Preserve your changes before restoring."
         )
     if kind == "append":
         before = before.removesuffix("\n")
@@ -181,17 +183,18 @@ def apply(command, name=None, palette=None):
     plugins = api("plugin.list")["plugins"]
     item = next((p for p in plugins if p["plugin_id"] == ID), None)
     if item and Path(item["plugin_root"]).resolve() != ROOT:
-        raise ValueError("Another Prism checkout is active.")
+        raise ValueError("Another Agent Status checkout is active.")
     if not removing and any(
-        p["plugin_id"] in ("local.herdr-pulse", "herdr-pulse") for p in plugins
+        p["plugin_id"] in ("local.herdr-pulse", "herdr-pulse", "herdr-prism")
+        for p in plugins
     ):
-        raise ValueError("Remove the older Herdr Pulse build first.")
+        raise ValueError("Remove the older Herdr Pulse or Prism build first.")
     if not item and command not in ("install", "remove", "restore"):
         raise ValueError("Link the plugin first.")
     if item and not item["enabled"] and not removing:
-        raise ValueError("Enable herdr-prism first.")
+        raise ValueError("Enable herdr-agent-status first.")
     if original is not None and text != new and BEGIN not in text:
-        backup = CFG.with_name(CFG.name + ".pre-prism-" + str(time.time_ns()))
+        backup = CFG.with_name(CFG.name + ".pre-agent-status-" + str(time.time_ns()))
         atomic(backup, original)
         print("Backup", backup)
     linked = False
@@ -304,4 +307,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as e:
-        sys.exit("Prism: " + str(e))
+        sys.exit("Agent Status: " + str(e))

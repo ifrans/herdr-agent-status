@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.1 (unreleased)
+
+- Renamed the plugin to Herdr Agent Status. Use `herdr-agent-status.pick` to open the picker.
+
+## 0.4.0 (local prototype)
 
 - Renamed Herdr Pulse to Herdr Prism, with plugin ID `herdr-prism` and settings in `prism.json`.
 - Added RGB palettes with independent cycle timing and left/right preview controls.

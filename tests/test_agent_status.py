@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import manage
-from prism import DEFAULTS, Animation, Tracker, validate
+from agent_status import DEFAULTS, Animation, Tracker, validate
 
 BASE = """onboarding = false
 [ui.sidebar.agents]
@@ -177,7 +177,7 @@ class InstallTests(unittest.TestCase):
     def test_failed_validation_rolls_back(self):
         with tempfile.TemporaryDirectory() as folder:
             cfg = Path(folder) / "config.toml"
-            settings = Path(folder) / "prism.json"
+            settings = Path(folder) / "agent-status.json"
             cfg.write_text(BASE)
 
             def cli(*args):
@@ -224,7 +224,9 @@ class PresetTests(unittest.TestCase):
         data.update(active="random", agents={"codex": "moon"})
         t = Tracker(data)
         a = dict(agent="Claude", pane_id="a", agent_status="working")
-        with patch("prism.random.choice", side_effect=["dots", "pulse"]) as choice:
+        with patch(
+            "agent_status.random.choice", side_effect=["dots", "pulse"]
+        ) as choice:
             for status in ("working", "working", "blocked", "working"):
                 t.update({**a, "agent_status": status}, 0, 1.5)
                 self.assertEqual(t.selections["a"], "dots")

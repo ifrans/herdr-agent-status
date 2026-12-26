@@ -7,7 +7,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-DEFAULTS = Path(__file__).with_name("prism.json")
+DEFAULTS = Path(__file__).with_name("agent-status.json")
 STATES = ("working", "blocked", "done")
 # 8 working banks, 2 each for blocked and done, plus idle. Leave 3 row
 # positions for machine, workspace and tab in Herdr's 16-token limit.
@@ -31,7 +31,7 @@ def completion(data):
 
 def check(condition, field):
     if not condition:
-        raise ValueError(f"Invalid or missing {field} in prism.json")
+        raise ValueError(f"Invalid or missing {field} in agent-status.json")
 
 
 def glyphs(value):

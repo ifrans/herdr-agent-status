@@ -9,18 +9,18 @@ import sys
 import time
 from pathlib import Path
 
-from prism import KEYS, Animation, Tracker
+from agent_status import KEYS, Animation, Tracker
 
-ID = "herdr-prism"
+ID = "herdr-agent-status"
 ROOT = Path(__file__).resolve().parent
 HOME = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config") / "herdr"
 SOCK = Path(os.getenv("HERDR_SOCKET_PATH") or HOME / "herdr.sock")
 SETTINGS = (
     Path(os.getenv("HERDR_PLUGIN_CONFIG_DIR") or HOME / "plugins/config" / ID)
-    / "prism.json"
+    / "agent-status.json"
 )
-LOCK = SOCK.with_name(SOCK.name + ".prism.lock")
-STOP = SOCK.with_name(SOCK.name + ".prism.stop")
+LOCK = SOCK.with_name(SOCK.name + ".agent_status.lock")
+STOP = SOCK.with_name(SOCK.name + ".agent_status.stop")
 
 
 def api(method, **params):
@@ -28,7 +28,9 @@ def api(method, **params):
         s.settimeout(2)
         s.connect(str(SOCK))
         s.sendall(
-            (json.dumps(dict(id="prism", method=method, params=params)) + "\n").encode()
+            (
+                json.dumps(dict(id="agent_status", method=method, params=params)) + "\n"
+            ).encode()
         )
         with s.makefile("rb") as f:
             r = json.loads(f.readline())
@@ -89,7 +91,7 @@ def start():
         if child.poll() is not None:
             break
         time.sleep(0.05)
-    raise RuntimeError(f"Could not start Prism. Check {log.name}")
+    raise RuntimeError(f"Could not start Agent Status. Check {log.name}")
 
 
 def run():

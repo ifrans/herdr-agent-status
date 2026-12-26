@@ -1,6 +1,6 @@
-id = "herdr-prism"
-name = "Herdr Prism"
-version = "0.4.0"
+id = "herdr-agent-status"
+name = "Herdr Agent Status"
+version = "0.4.1"
 min_herdr_version = "0.9.5"
 platforms = ["macos", "linux"]
 description = "One animated status light for each agent in the Herdr TUI."
@@ -8,7 +8,7 @@ description = "One animated status light for each agent in the Herdr TUI."
 command = ["sh", "launch.sh", "start"]
 [[actions]]
 id = "configure"
-title = "Set up or refresh Prism"
+title = "Set up or refresh Agent Status"
 command = ["sh", "launch.sh", "configure"]
 [[actions]]
 id = "next"
@@ -16,12 +16,12 @@ title = "Next animation"
 command = ["sh", "launch.sh", "next"]
 [[actions]]
 id = "restore"
-title = "Stop Prism and restore the sidebar"
+title = "Stop Agent Status and restore the sidebar"
 command = ["sh", "launch.sh", "restore"]
 
 [[panes]]
 id = "picker"
-title = "Prism animations"
+title = "Agent Status animations"
 placement = "popup"
 width = "70%"
 height = 20

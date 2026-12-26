@@ -34,7 +34,7 @@ def test(home):
     def herdr(*args):
         return command("herdr", *args)
 
-    def prism(*args):
+    def agent_status(*args):
         return command(sys.executable, str(ROOT / "manage.py"), *args)
 
     def wait(check):
@@ -50,7 +50,7 @@ def test(home):
     server = subprocess.Popen(["herdr", "server"], env=env, cwd=home)
     try:
         wait(sock.exists)
-        prism("install")
+        agent_status("install")
         herdr("config", "check")
         pane = json.loads(
             herdr(
@@ -92,9 +92,9 @@ def test(home):
 
         report("working")
         wait(lambda: glyph() in set("✢✳✻✽"))
-        herdr("plugin", "action", "invoke", "herdr-prism.next")
+        herdr("plugin", "action", "invoke", "herdr-agent-status.next")
         wait(lambda: glyph() in set("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"))
-        herdr("plugin", "action", "invoke", "herdr-prism.pick")
+        herdr("plugin", "action", "invoke", "herdr-agent-status.pick")
         master, slave = pty.openpty()
         try:
             with subprocess.Popen(
@@ -106,7 +106,7 @@ def test(home):
             ) as proc:
                 try:
                     assert select.select([master], [], [], 5)[0]
-                    assert b"PRISM" in os.read(master, 8192)
+                    assert b"AGENT STATUS" in os.read(master, 8192)
                     os.write(master, b"\x1b[B\x1b[B\x1b[C\r")
 
                     def exited():
@@ -151,17 +151,17 @@ def test(home):
         ]["root_pane"]["pane_id"]
         report("working")
         wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
-        settings = config.parent / "plugins/config/herdr-prism/prism.json"
+        settings = config.parent / "plugins/config/herdr-agent-status/agent-status.json"
         data = json.loads(settings.read_text())
         assert data["palette"] == "aurora"
         data.update(
             active="random", random_pool=list(data["presets"]), agents={"codex": "moon"}
         )
         settings.write_text(json.dumps(data))
-        prism("configure")
+        agent_status("configure")
         herdr("config", "check")
         wait(lambda: glyph() in set("◐◓◑◒"))
-        prism("remove")
+        agent_status("remove")
         wait(lambda: not glyph())
         assert config.read_bytes() == original
         assert not json.loads(herdr("plugin", "list", "--json"))["result"]["plugins"]

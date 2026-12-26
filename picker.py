@@ -8,7 +8,7 @@ import termios
 import time
 import tty
 
-from prism import PALETTES, Animation, pool
+from agent_status import PALETTES, Animation, pool
 
 
 def key(fd, delay):
@@ -49,7 +49,7 @@ def pick(data):
             width, height = shutil.get_terminal_size()
             size = max(1, height - 3)
             top = max(0, min(cursor - size // 2, len(names) - size))
-            lines = [f"  PRISM   /   ← {palette} →"[: width - 1], ""]
+            lines = [f"  AGENT STATUS   /   ← {palette} →"[: width - 1], ""]
             for i, name in enumerate(names[top : top + size], top):
                 current = "*" if name == data["active"] else " "
                 selected = ">" if cursor == i else " "

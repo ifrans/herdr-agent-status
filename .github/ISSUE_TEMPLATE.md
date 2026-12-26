@@ -7,7 +7,7 @@
 ### Environment
 
 - Herdr TUI version
-- Prism version and preset
+- Agent Status version and preset
 - OS, terminal, Python version
 
 Please remove private titles, paths and credentials from snippets or screenshots.
