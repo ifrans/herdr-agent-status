@@ -16,11 +16,13 @@
 | ○ | 空閒。完成提示結束或切回已完成的背景會話後顯示。 |
 | · | 未知狀態。 |
 
-## 先預覽
+## 下載與預覽
 
-在專案目錄執行。預覽不寫入設定，無需啟動 Herdr。
+在終端執行下列指令。預覽不寫入設定，無需啟動 Herdr。
 
 ```sh
+git clone https://github.com/ifrans/herdr-agent-status.git
+cd herdr-agent-status
 sh launch.sh list
 sh launch.sh preview star
 sh launch.sh preview dots
@@ -35,6 +37,8 @@ sh launch.sh preview dots
 ```sh
 sh launch.sh install
 ```
+
+如果選中行的星號變白，可以使用亮橙色配色，執行 `sh launch.sh palette claude`。
 
 第一次變更前會備份既有的 Herdr 設定。安裝程式只替換 Agents 列中一個普通的 `"state_icon"`。如果沒有 Agents 區段，會建立預設列。設定經驗證後重新載入，保留其他側欄、主題和快捷鍵。複雜的自訂配置可能需要手動調整。個別 Agent 的專屬列設定仍然優先。
 

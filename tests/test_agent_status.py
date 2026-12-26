@@ -59,6 +59,22 @@ class SampleTests(unittest.TestCase):
         for state in ("idle", "blocked", "done"):
             self.assertEqual(a.sample(state, 0.3), b.sample(state, 0.3))
 
+    def test_orange_on_selected_row(self):
+        anim = Animation({**defaults(), "palette": "claude"})
+
+        # Ghostty can replace low-contrast colors on the gray selection.
+        def luminance(color):
+            return sum(
+                weight * ((value / 255 + 0.055) / 1.055) ** 2.4
+                for weight, value in zip(
+                    (0.2126, 0.7152, 0.0722), bytes.fromhex(color[1:])
+                )
+            )
+
+        for _, _, color in anim.working["star"]:
+            ratio = (luminance(color) + 0.05) / (luminance("#666666") + 0.05)
+            self.assertGreaterEqual(ratio, 2.5)
+
     def test_invalid_palette(self):
         for change in (
             dict(palette="missing"),

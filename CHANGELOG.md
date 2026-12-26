@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.4.1 (unreleased)
+## 0.4.1
+
+- Brightened the orange palette for gray selection backgrounds in Ghostty.
 
 - Renamed the plugin to Herdr Agent Status. Use `herdr-agent-status.pick` to open the picker.
 

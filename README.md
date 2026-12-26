@@ -16,11 +16,13 @@ A single animated status light for each agent in the [Herdr TUI](https://herdr.d
 | ○ | Idle. Shown after the timer expires or when you return to a completed background task. |
 | · | Unknown status. |
 
-## Try a preset
+## Download and preview
 
-Run from the project directory. Previewing writes no configuration and works without a Herdr server.
+Previewing writes no configuration and works without a Herdr server.
 
 ```sh
+git clone https://github.com/ifrans/herdr-agent-status.git
+cd herdr-agent-status
 sh launch.sh list
 sh launch.sh preview star
 sh launch.sh preview dots
@@ -36,6 +38,8 @@ Use **Herdr TUI 0.9.5**, Python 3.11 or newer, and a truecolor terminal. No Pyth
 ```sh
 sh launch.sh install
 ```
+
+If the star turns white on a selected row, try the brighter orange palette with `sh launch.sh palette claude`.
 
 The installer backs up an existing Herdr config before the first edit. It replaces one plain `"state_icon"` in the Agents rows or adds a default Agents section when none exists. It validates and reloads the configuration. Other sidebar rows, themes and keys stay in place. A complex custom layout may need manual adjustment. Per-agent row overrides continue to take precedence.
 

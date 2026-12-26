@@ -71,7 +71,7 @@ PALETTES = {
     "sunset": ["#FFB14D", "#FF6874", "#AE78FF"],
     "ocean": ["#4678DB", "#66B7FF", "#50ECD8"],
     "fire": ["#B83730", "#FF8534", "#FFE26E"],
-    "claude": ["#965035", "#FFAB76"],
+    "claude": ["#FF9845", "#FFBE80"],
     "custom": None,
     "preset": None,
 }
