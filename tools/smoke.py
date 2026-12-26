@@ -34,7 +34,7 @@ def test(home):
     def herdr(*args):
         return command("herdr", *args)
 
-    def pulse(*args):
+    def prism(*args):
         return command(sys.executable, str(ROOT / "manage.py"), *args)
 
     def wait(check):
@@ -50,7 +50,7 @@ def test(home):
     server = subprocess.Popen(["herdr", "server"], env=env, cwd=home)
     try:
         wait(sock.exists)
-        pulse("install")
+        prism("install")
         herdr("config", "check")
         pane = json.loads(
             herdr(
@@ -92,9 +92,9 @@ def test(home):
 
         report("working")
         wait(lambda: glyph() in set("✢✳✻✽"))
-        herdr("plugin", "action", "invoke", "herdr-pulse.next")
+        herdr("plugin", "action", "invoke", "herdr-prism.next")
         wait(lambda: glyph() in set("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"))
-        herdr("plugin", "action", "invoke", "herdr-pulse.pick")
+        herdr("plugin", "action", "invoke", "herdr-prism.pick")
         master, slave = pty.openpty()
         try:
             with subprocess.Popen(
@@ -106,8 +106,8 @@ def test(home):
             ) as proc:
                 try:
                     assert select.select([master], [], [], 5)[0]
-                    assert b"PULSE" in os.read(master, 8192)
-                    os.write(master, b"\x1b[B\x1b[B\r")
+                    assert b"PRISM" in os.read(master, 8192)
+                    os.write(master, b"\x1b[B\x1b[B\x1b[C\r")
 
                     def exited():
                         if select.select([master], [], [], 0.05)[0]:
@@ -151,16 +151,17 @@ def test(home):
         ]["root_pane"]["pane_id"]
         report("working")
         wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
-        settings = config.parent / "plugins/config/herdr-pulse/pulse.json"
+        settings = config.parent / "plugins/config/herdr-prism/prism.json"
         data = json.loads(settings.read_text())
+        assert data["palette"] == "aurora"
         data.update(
             active="random", random_pool=list(data["presets"]), agents={"codex": "moon"}
         )
         settings.write_text(json.dumps(data))
-        pulse("configure")
+        prism("configure")
         herdr("config", "check")
         wait(lambda: glyph() in set("◐◓◑◒"))
-        pulse("remove")
+        prism("remove")
         wait(lambda: not glyph())
         assert config.read_bytes() == original
         assert not json.loads(herdr("plugin", "list", "--json"))["result"]["plugins"]

@@ -1,4 +1,4 @@
-"""Install, preview, configure and remove Herdr Pulse."""
+"""Install, preview, configure and remove Herdr Prism."""
 
 import argparse
 import fcntl
@@ -15,14 +15,14 @@ import time
 import tomllib
 from pathlib import Path
 
-from pulse import DEFAULTS, Animation, pool, validate
+from prism import DEFAULTS, Animation, pool, validate
 from runtime import HOME, ID, ROOT, SETTINGS, api, busy, start, stop
 
 CFG = (
     Path(os.getenv("HERDR_CONFIG_PATH") or HOME / "config.toml").expanduser().resolve()
 )
-BEGIN = "# >>> herdr-pulse "
-END = "# <<< herdr-pulse"
+BEGIN = "# >>> herdr-prism "
+END = "# <<< herdr-prism"
 MARKERS = {"token": '"state_icon"', "append": ""}
 
 
@@ -34,14 +34,14 @@ def restore(text):
     if BEGIN not in text and END not in text:
         return text
     if text.count(BEGIN) != 1 or text.count(END) != 1:
-        raise ValueError("Ambiguous Pulse markers. Restore the config backup first.")
+        raise ValueError("Ambiguous Prism markers. Restore the config backup first.")
     before, rest = text.split(BEGIN)
     header, rest = rest.split("\n", 1)
     kind, check = header.split()
     body, after = rest.split(END)
     if kind not in MARKERS or digest(body) != check or not after.startswith("\n"):
         raise ValueError(
-            "The generated Pulse block was edited. Preserve your changes before restoring."
+            "The generated Prism block was edited. Preserve your changes before restoring."
         )
     if kind == "append":
         before = before.removesuffix("\n")
@@ -161,30 +161,37 @@ def restore_file(path, old):
         atomic(path, old)
 
 
-def apply(command, name=None):
+def apply(command, name=None, palette=None):
     removing = command in ("remove", "restore")
     original = CFG.read_bytes() if CFG.exists() else None
     text = (original or b"").decode()
     old = SETTINGS.read_bytes() if SETTINGS.exists() else None
     data = None if removing else settings()
-    changed = command in ("next", "use")
+    changed = command in ("next", "use", "palette")
     if changed:
-        choose(data, name)
+        if command == "palette":
+            palette = name
+        else:
+            choose(data, name)
+        if palette is not None:
+            data["palette"] = palette
         if BEGIN not in text:
             raise ValueError("Run install or configure first.")
     new = restore(text) if removing else render(text, Animation(data))
     plugins = api("plugin.list")["plugins"]
     item = next((p for p in plugins if p["plugin_id"] == ID), None)
     if item and Path(item["plugin_root"]).resolve() != ROOT:
-        raise ValueError("Another Pulse checkout is active.")
-    if not removing and any(p["plugin_id"] == "local.herdr-pulse" for p in plugins):
-        raise ValueError("Remove the older local.herdr-pulse build first.")
+        raise ValueError("Another Prism checkout is active.")
+    if not removing and any(
+        p["plugin_id"] in ("local.herdr-pulse", "herdr-pulse") for p in plugins
+    ):
+        raise ValueError("Remove the older Herdr Pulse build first.")
     if not item and command not in ("install", "remove", "restore"):
         raise ValueError("Link the plugin first.")
     if item and not item["enabled"] and not removing:
-        raise ValueError("Enable herdr-pulse first.")
+        raise ValueError("Enable herdr-prism first.")
     if original is not None and text != new and BEGIN not in text:
-        backup = CFG.with_name(CFG.name + ".pre-pulse-" + str(time.time_ns()))
+        backup = CFG.with_name(CFG.name + ".pre-prism-" + str(time.time_ns()))
         atomic(backup, original)
         print("Backup", backup)
     linked = False
@@ -221,7 +228,11 @@ def apply(command, name=None):
         if running:
             start()
         raise
-    print("Native sidebar restored" if removing else "Active preset " + data["active"])
+    print(
+        "Native sidebar restored"
+        if removing
+        else "Active preset " + data["active"] + " / " + data.get("palette", "preset")
+    )
 
 
 def main():
@@ -238,25 +249,28 @@ def main():
             "use",
             "next",
             "pick",
+            "palette",
             "open",
             "preview",
         ],
     )
     parser.add_argument("name", nargs="?")
     args = parser.parse_args()
-    if (args.command == "use" and not args.name) or (
-        args.name and args.command not in ("use", "preview")
+    if (args.command in ("use", "palette") and not args.name) or (
+        args.name and args.command not in ("use", "preview", "palette")
     ):
-        parser.error("Only use NAME and preview [NAME] accept a preset.")
+        parser.error("Expected use NAME, palette NAME or preview [NAME].")
     if args.command == "open":
         cli("plugin", "pane", "open", "--plugin", ID, "--entrypoint", "picker")
         return
+    palette = None
     if args.command == "pick":
         from picker import pick
 
-        args.name = pick(settings())
-        if args.name is None:
+        choice = pick(settings())
+        if choice is None:
             return
+        args.name, palette = choice
         args.command = "use"
     if args.command in ("list", "preview"):
         data = settings()
@@ -283,11 +297,11 @@ def main():
     SETTINGS.parent.mkdir(exist_ok=True, parents=True)
     with (SETTINGS.parent / "manage.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        apply(args.command, args.name)
+        apply(args.command, args.name, palette)
 
 
 if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as e:
-        sys.exit("Pulse: " + str(e))
+        sys.exit("Prism: " + str(e))

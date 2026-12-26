@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import manage
-from pulse import DEFAULTS, Animation, Tracker, validate
+from prism import DEFAULTS, Animation, Tracker, validate
 
 BASE = """onboarding = false
 [ui.sidebar.agents]
@@ -40,8 +40,36 @@ class SampleTests(unittest.TestCase):
                 for key, mark, color in anim.frames[state]:
                     self.assertEqual(color, rules[key, mark])
 
+    def test_color_cycle(self):
+        a = Animation(defaults())
+        self.assertEqual(a.sample("working", 0)[2], a.sample("working", 6)[2])
+        self.assertNotEqual(a.sample("working", 0)[2], a.sample("working", 1.8)[2])
+        self.assertEqual(a.sample("working", 0)[1][0], a.sample("working", 1.8)[1][0])
+        b = Animation(
+            {
+                **defaults(),
+                "active": "pulse",
+                "palette": "custom",
+                "custom_colors": ["#0088FF", "#EE4477"],
+                "color_cycle_seconds": 4,
+            }
+        )
+        self.assertEqual(b.sample("working", 0)[2], "#0088FF")
+        self.assertEqual(b.sample("working", 2)[2], "#EE4477")
+        for state in ("idle", "blocked", "done"):
+            self.assertEqual(a.sample(state, 0.3), b.sample(state, 0.3))
+
+    def test_invalid_palette(self):
+        for change in (
+            dict(palette="missing"),
+            dict(custom_colors=["#FFFFFF", "bad"]),
+            dict(color_cycle_seconds=0),
+        ):
+            with self.assertRaises(ValueError):
+                Animation({**defaults(), **change})
+
     def test_breath_reverses(self):
-        anim = Animation(defaults())
+        anim = Animation({**defaults(), "palette": "preset"})
         self.assertEqual(anim.sample("working", 0), anim.sample("working", 1.8))
         self.assertEqual(anim.sample("working", 0.9)[2], "#FFAB76")
         self.assertEqual(anim.sample("blocked", 0)[1][0], "?")
@@ -149,7 +177,7 @@ class InstallTests(unittest.TestCase):
     def test_failed_validation_rolls_back(self):
         with tempfile.TemporaryDirectory() as folder:
             cfg = Path(folder) / "config.toml"
-            settings = Path(folder) / "pulse.json"
+            settings = Path(folder) / "prism.json"
             cfg.write_text(BASE)
 
             def cli(*args):
@@ -196,7 +224,7 @@ class PresetTests(unittest.TestCase):
         data.update(active="random", agents={"codex": "moon"})
         t = Tracker(data)
         a = dict(agent="Claude", pane_id="a", agent_status="working")
-        with patch("pulse.random.choice", side_effect=["dots", "pulse"]) as choice:
+        with patch("prism.random.choice", side_effect=["dots", "pulse"]) as choice:
             for status in ("working", "working", "blocked", "working"):
                 t.update({**a, "agent_status": status}, 0, 1.5)
                 self.assertEqual(t.selections["a"], "dots")

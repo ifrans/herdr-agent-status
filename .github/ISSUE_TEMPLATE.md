@@ -7,7 +7,7 @@
 ### Environment
 
 - Herdr TUI version
-- Pulse version and preset
+- Prism version and preset
 - OS, terminal, Python version
 
 Please remove private titles, paths and credentials from snippets or screenshots.

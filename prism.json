@@ -1,6 +1,9 @@
 {
   "fps": 24,
   "active": "star",
+  "palette": "rainbow",
+  "color_cycle_seconds": 6,
+  "custom_colors": ["#70E6FF", "#B895FF", "#FF88B6"],
   "agents": {},
   "random_pool": ["star", "dots", "pulse"],
   "completion": {"hold_seconds": 5, "fade_seconds": 1.5, "until_seen": true},

@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.4.0 (unreleased)
+
+- Renamed Herdr Pulse to Herdr Prism, with plugin ID `herdr-prism` and settings in `prism.json`.
+- Added RGB palettes with independent cycle timing and left/right preview controls.
+
+## 0.3.0 (local prototype)
 
 - Added twelve built-in animations, a live picker, per-agent overrides and a random pool.
 - Added a five-second completion check with a 1.5-second fade and persistent unseen checks.

@@ -1,4 +1,4 @@
-# Contributing to Herdr Pulse
+# Contributing to Herdr Prism
 
 Keep the runtime dependency-free and preserve user edits outside the generated sidebar block. For new presets, include the frame sequence and a short description of how the animation looks in a real terminal. Avoid glyphs that occupy multiple cells.
 

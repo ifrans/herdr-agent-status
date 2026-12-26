@@ -7,7 +7,7 @@ from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[1]
 version = tomllib.loads((root / "herdr-plugin.toml").read_text())["version"]
-prefix = "herdr-pulse-" + version
+prefix = "herdr-prism-" + version
 out = root / "dist" / (prefix + ".zip")
 out.parent.mkdir(exist_ok=True)
 subprocess.run(

@@ -7,7 +7,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-DEFAULTS = Path(__file__).with_name("pulse.json")
+DEFAULTS = Path(__file__).with_name("prism.json")
 STATES = ("working", "blocked", "done")
 # 8 working banks, 2 each for blocked and done, plus idle. Leave 3 row
 # positions for machine, workspace and tab in Herdr's 16-token limit.
@@ -31,7 +31,7 @@ def completion(data):
 
 def check(condition, field):
     if not condition:
-        raise ValueError(f"Invalid or missing {field} in pulse.json")
+        raise ValueError(f"Invalid or missing {field} in prism.json")
 
 
 def glyphs(value):
@@ -56,9 +56,41 @@ def duration(value):
     return type(value) in (int, float) and 0.2 <= value <= 60
 
 
+PALETTES = {
+    "rainbow": [
+        "#FF6478",
+        "#FFAD52",
+        "#FFE372",
+        "#58E6A1",
+        "#57D9FF",
+        "#829BFF",
+        "#CA85FF",
+        "#FF75C3",
+    ],
+    "aurora": ["#54EFDB", "#599BFF", "#B88AFF", "#FF91CB"],
+    "sunset": ["#FFB14D", "#FF6874", "#AE78FF"],
+    "ocean": ["#4678DB", "#66B7FF", "#50ECD8"],
+    "fire": ["#B83730", "#FF8534", "#FFE26E"],
+    "claude": ["#965035", "#FFAB76"],
+    "custom": None,
+    "preset": None,
+}
+
+
 def validate(data):
     check(isinstance(data, dict), "configuration")
     check(type(data.get("fps")) is int and 5 <= data["fps"] <= 30, "fps (5–30)")
+    palette = data.get("palette", "preset")
+    check(isinstance(palette, str) and palette in PALETTES, "palette")
+    check(duration(data.get("color_cycle_seconds", 6)), "color_cycle_seconds")
+    if palette == "custom" or "custom_colors" in data:
+        colors = data.get("custom_colors")
+        check(
+            isinstance(colors, list)
+            and 2 <= len(colors) <= 32
+            and all(map(color, colors)),
+            "custom_colors",
+        )
     presets = data.get("presets")
     check(
         isinstance(presets, dict)
@@ -171,27 +203,58 @@ class Animation:
         # share the remaining rule budget evenly without dropping any glyph.
         counts = {k: len(v["frames"]) for k, v in specs.items()}
         check(sum(counts.values()) <= 128, "combined animation frames (maximum 128)")
-        budget = 128 - sum(counts.values())
-        for level in range(2, 33):
-            for name, spec in specs.items():
-                if budget and spec["mode"] == "breathe" and counts[name] < level:
-                    counts[name] += 1
-                    budget -= 1
+        palette = data.get("palette", "preset")
+        self.cycle = data.get("color_cycle_seconds", 6)
+        self.ramp = {}
         self.working = {}
-        index = 0
-        for name, spec in specs.items():
-            frames = []
-            count = counts[name]
-            loop = spec["mode"] == "loop"
-            chars = spec["frames"]
-            for i in range(count):
-                amount = wave(i / count) if loop else i / max(1, count - 1)
-                char = chars[i] if loop else chars[round((len(chars) - 1) * amount)]
-                frames.append(
-                    make_frame("working", char, rgb(*spec["colors"], amount), index)
-                )
-                index += 1
-            self.working[name] = frames
+        if palette not in ("preset", "claude"):
+            colors = PALETTES[palette] or data["custom_colors"]
+            # Share the same RGB samples for repeated symbols, including
+            # the mirrored frames of a wave and glyphs shared across presets.
+            glyphs = list(dict.fromkeys("".join(v["frames"] for v in specs.values())))
+            steps = 128 // len(glyphs)
+            check(steps >= 2, "palette requires at most 64 distinct working glyphs")
+            for n, char in enumerate(glyphs):
+                self.ramp[char] = []
+                for i in range(steps):
+                    j, r = divmod(i * len(colors), steps)
+                    shade = rgb(colors[j], colors[(j + 1) % len(colors)], r / steps)
+                    self.ramp[char].append(
+                        make_frame("working", char, shade, n * steps + i)
+                    )
+            for name, spec in specs.items():
+                self.working[name] = [
+                    frame
+                    for char in dict.fromkeys(spec["frames"])
+                    for frame in self.ramp[char]
+                ]
+        else:
+            budget = 128 - sum(counts.values())
+            for level in range(2, 33):
+                for name, spec in specs.items():
+                    if budget and spec["mode"] == "breathe" and counts[name] < level:
+                        counts[name] += 1
+                        budget -= 1
+            self.working = {}
+            index = 0
+            for name, spec in specs.items():
+                frames = []
+                count = counts[name]
+                loop = spec["mode"] == "loop"
+                chars = spec["frames"]
+                for i in range(count):
+                    amount = wave(i / count) if loop else i / max(1, count - 1)
+                    char = chars[i] if loop else chars[round((len(chars) - 1) * amount)]
+                    frames.append(
+                        make_frame(
+                            "working",
+                            char,
+                            rgb(*(PALETTES[palette] or spec["colors"]), amount),
+                            index,
+                        )
+                    )
+                    index += 1
+                self.working[name] = frames
         self.frames = {"working": self.working[self.default]}
         for state in ("blocked", "done"):
             self.frames[state] = [
@@ -210,6 +273,17 @@ class Animation:
             spec = self.data["presets"][name]
             frames = self.working[name]
             t = max(0, elapsed) / spec["seconds"]
+            if self.ramp:
+                chars = spec["frames"]
+                pos = (
+                    int((t % 1) * len(chars))
+                    if spec["mode"] == "loop"
+                    else round(wave(t) * (len(chars) - 1))
+                )
+                shades = self.ramp[chars[pos]]
+                return shades[
+                    round(max(0, elapsed) / self.cycle * len(shades)) % len(shades)
+                ]
             if spec["mode"] == "loop":
                 return frames[int((t % 1) * len(frames))]
         else:
@@ -221,7 +295,7 @@ class Animation:
     def layout(self):
         banks = {}
         for frames in [
-            *self.working.values(),
+            *(self.ramp or self.working).values(),
             self.frames["blocked"],
             self.frames["done"],
         ]:

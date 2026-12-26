@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from pulse import DEFAULTS, Animation
+from prism import DEFAULTS, Animation
 
 font_path = os.getenv("DEMO_FONT", "/System/Library/Fonts/Menlo.ttc")
 
@@ -18,7 +18,7 @@ def font(size):
 label, body, head, icon = map(font, [17, 22, 25, 28])
 base = Image.new("RGB", (1060, 366), "#141720")
 d = ImageDraw.Draw(base)
-d.text((43, 28), "HERDR PULSE", font=head, fill="#F3EDE6")
+d.text((43, 28), "HERDR PRISM", font=head, fill="#F3EDE6")
 d.text(
     (1014, 32),
     "AGENT STATUS   /   LIVE PRESETS",

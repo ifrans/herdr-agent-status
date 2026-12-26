@@ -7,5 +7,5 @@ for py in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 python3.14 py
         exec "$py" manage.py "$@"
     fi
 done
-echo "Herdr Pulse needs Python 3.11 or newer." >&2
+echo "Herdr Prism needs Python 3.11 or newer." >&2
 exit 1

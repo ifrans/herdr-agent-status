@@ -1,4 +1,4 @@
-# Herdr Pulse
+# Herdr Prism
 
 [English](README.md) · [參與開發](CONTRIBUTING.md) · [MIT 授權](LICENSE)
 
@@ -10,7 +10,7 @@
 
 | 符號 | 狀態 |
 | --- | --- |
-| ✻ | 工作中。預設為橙色呼吸星號，可為不同 Agent 選擇不同動畫。 |
+| ✻ | 工作中。預設為彩虹漸變呼吸星號，可為不同 Agent 選擇不同動畫。 |
 | ? | 等待輸入。琥珀色問號每三秒呼吸一次。 |
 | ✓ | 當前會話完成後顯示 5 秒，前 1.5 秒由亮綠漸變為柔和綠。背景會話保留對勾直到你切回查看。 |
 | ○ | 空閒。完成提示結束或切回已完成的背景會話後顯示。 |
@@ -38,15 +38,17 @@ sh launch.sh install
 
 第一次變更前會備份既有的 Herdr 設定。安裝程式只替換 Agents 列中一個普通的 `"state_icon"`。如果沒有 Agents 區段，會建立預設列。設定經驗證後重新載入，保留其他側欄、主題和快捷鍵。複雜的自訂配置可能需要手動調整。個別 Agent 的專屬列設定仍然優先。
 
-如果已安裝 0.2 本機原型，請先保存舊版的 `pulse.json`，在舊資料夾執行 `python3 manage.py remove`，再安裝新版。兩個版本不能同時啟用。
+從 Herdr Pulse 0.2 或 0.3 升級時，請先備份舊的 `pulse.json`，在舊專案中執行 `python3 manage.py remove`，再安裝 Prism。自訂動畫可以複製到個人 `prism.json` 的 `presets`。
 
 ### 透過 Herdr 插件管理器安裝時
 
-首次執行 `herdr plugin action invoke herdr-pulse.configure` 才會修改側欄。日後編輯個人設定後可用同一指令套用。移除時先執行 `herdr plugin action invoke herdr-pulse.restore`，等原生側欄恢復後，再執行 `herdr plugin uninstall herdr-pulse`。請勿同時連結另一份副本。
+首次執行 `herdr plugin action invoke herdr-prism.configure` 才會修改側欄。日後編輯個人設定後可用同一指令套用。移除時先執行 `herdr plugin action invoke herdr-prism.restore`，等原生側欄恢復後，再執行 `herdr plugin uninstall herdr-prism`。請勿同時連結另一份副本。
 
 ## 切換與新增動畫
 
-在 Herdr 內執行 `herdr plugin action invoke herdr-pulse.pick` 開啟即時預覽，也可以在專案目錄執行 `sh launch.sh pick`。用 ↑ ↓ 移動，Enter 套用，Esc 取消。星號標示目前的全域設定。
+在 Herdr 內執行 `herdr plugin action invoke herdr-prism.pick` 開啟即時預覽，也可以在專案目錄執行 `sh launch.sh pick`。用 ↑ ↓ 移動，Enter 套用，Esc 取消。星號標示目前的全域設定。
+
+用 ← → 預覽工作動畫的配色，也可執行 `sh launch.sh palette aurora`。配色可選 `rainbow`、`aurora`、`sunset`、`ocean`、`fire`、`claude`（橙色）、`custom` 或 `preset`（各動畫原色）。在個人設定中使用 `color_cycle_seconds` 調整漸變週期，預設 6 秒。`custom_colors` 可放 2 至 32 個 `#RRGGBB` 色碼。多個動畫同時啟用時會共用顏色規則，可用色階會減少。
 
 `star`, `dots`, `pulse`, `wave`, `moon`, `arc`, `braille`, `diamond`, `sparkle`, `bounce`, `triangle`, `minimal`
 
@@ -56,13 +58,16 @@ sh launch.sh use dots
 sh launch.sh next
 ```
 
-在任意目錄都能執行 `herdr plugin action invoke herdr-pulse.next`。切換會重新載入側欄規則和 Pulse 背景程序，保留現有終端會話。
+在任意目錄都能執行 `herdr plugin action invoke herdr-prism.next`。切換會重新載入側欄規則和 Prism 背景程序，保留現有終端會話。
 
-在個人 `pulse.json` 頂層合併以下欄位，保留原本的 `presets` 等設定。儲存後執行 `sh launch.sh configure`。
+在個人 `prism.json` 頂層合併以下欄位，保留原本的 `presets` 等設定。儲存後執行 `sh launch.sh configure`。
 
 ```json
 {
   "active": "random",
+  "palette": "rainbow",
+  "color_cycle_seconds": 6,
+  "custom_colors": ["#70E6FF", "#B895FF", "#FF88B6"],
   "random_pool": ["star", "dots", "pulse"],
   "agents": {"codex": "dots", "claude": "star", "gemini": "sparkle", "opencode": "wave"},
   "completion": {"hold_seconds": 5, "fade_seconds": 1.5, "until_seen": true}
@@ -71,7 +76,7 @@ sh launch.sh next
 
 `agents` 使用小寫名稱，優先於全域選擇，預設為空。上例中未指定的 Agent 每輪工作從 `random_pool` 抽一次，等待確認時保留原選擇。重新載入插件會重設抽選和計時。設 `until_seen` 為 `false` 讓背景會話也按時間清除對勾。
 
-執行 `herdr plugin config-dir herdr-pulse` 找到個人設定目錄。編輯其中的 `pulse.json`，在 `presets` 物件內新增下列成員，與上一項用逗號隔開。儲存後執行 `sh launch.sh use mint`。
+執行 `herdr plugin config-dir herdr-prism` 找到個人設定目錄。編輯其中的 `prism.json`，在 `presets` 物件內新增下列成員，與上一項用逗號隔開。儲存後執行 `sh launch.sh use mint`。
 
 ```json
 "mint": {
@@ -95,7 +100,7 @@ sh launch.sh next
 sh launch.sh remove
 ```
 
-此指令會停止背景程序、復原原生狀態欄並取消連結，保留個人預設和備份。如果手動修改過插件產生的區塊，程式會停止覆寫。請先保留自己的改動，再對照 `config.toml.pre-pulse-*` 備份合併設定。
+此指令會停止背景程序、復原原生狀態欄並取消連結，保留個人預設和備份。如果手動修改過插件產生的區塊，程式會停止覆寫。請先保留自己的改動，再對照 `config.toml.pre-prism-*` 備份合併設定。
 
 ## 運作方式與隱私
 
