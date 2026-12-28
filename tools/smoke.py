@@ -51,6 +51,7 @@ def test(home):
     try:
         wait(sock.exists)
         agent_status("install")
+        agent_status("spaces", "on")
         herdr("config", "check")
         pane = json.loads(
             herdr(
@@ -77,6 +78,20 @@ def test(home):
                 state,
             )
 
+        def space_glyph():
+            spaces = json.loads(herdr("workspace", "list"))["result"]["workspaces"]
+            for space in spaces:
+                if space["focused"]:
+                    return next(
+                        (
+                            v[0]
+                            for k, v in (space.get("tokens") or {}).items()
+                            if k.startswith("hp_")
+                        ),
+                        "",
+                    )
+            return ""
+
         def glyph():
             for a in json.loads(herdr("agent", "list"))["result"]["agents"]:
                 if a["pane_id"] == pane:
@@ -92,6 +107,10 @@ def test(home):
 
         report("working")
         wait(lambda: glyph() in set("✢✳✻✽"))
+        wait(lambda: space_glyph() in set("✢✳✻✽"))
+        agent_status("spaces", "off")
+        wait(lambda: not space_glyph())
+        agent_status("spaces", "on")
         herdr("plugin", "action", "invoke", "herdr-agent-status.next")
         wait(lambda: glyph() in set("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"))
         herdr("plugin", "action", "invoke", "herdr-agent-status.pick")
@@ -125,10 +144,12 @@ def test(home):
         wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
         report("blocked")
         wait(lambda: glyph() == "?")
+        wait(lambda: space_glyph() == "?")
         report("working")
         wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
         report("idle")
         wait(lambda: glyph() == "✓")
+        wait(lambda: space_glyph() == "✓")
         wait(lambda: glyph() == "○")
         workspace = json.loads(herdr("agent", "list"))["result"]["agents"][0][
             "workspace_id"
@@ -151,6 +172,7 @@ def test(home):
         ]["root_pane"]["pane_id"]
         report("working")
         wait(lambda: glyph() in set("▁▂▃▄▅▆▇█"))
+        wait(lambda: space_glyph() in set("▁▂▃▄▅▆▇█"))
         settings = config.parent / "plugins/config/herdr-agent-status/agent-status.json"
         data = json.loads(settings.read_text())
         assert data["palette"] == "aurora"
@@ -163,6 +185,7 @@ def test(home):
         wait(lambda: glyph() in set("◐◓◑◒"))
         agent_status("remove")
         wait(lambda: not glyph())
+        wait(lambda: not space_glyph())
         assert config.read_bytes() == original
         assert not json.loads(herdr("plugin", "list", "--json"))["result"]["plugins"]
         print(

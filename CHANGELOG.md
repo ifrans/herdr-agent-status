@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Added optional workspace status in Spaces with `sh launch.sh spaces on`. Switch it off to restore the previous workspace layout, including standard Icons fields.
+
 ## 0.4.1
 
 - Brightened the orange palette for gray selection backgrounds in Ghostty.

@@ -39,11 +39,17 @@ def api(method, **params):
         return r["result"]
 
 
-def report(pane, pair=None):
+def report(kind, target, pair=None):
     tokens = dict.fromkeys(KEYS)
     if pair:
         tokens[pair[0]] = pair[1]
-    api("pane.report_metadata", source=ID, pane_id=pane, tokens=tokens, ttl_ms=4000)
+    api(
+        f"{kind}.report_metadata",
+        source=ID,
+        tokens=tokens,
+        ttl_ms=4000,
+        **{kind + "_id": target},
+    )
 
 
 def busy():
@@ -102,7 +108,9 @@ def run():
     except BlockingIOError:
         return
     inode = SOCK.stat().st_ino
-    tracker = Tracker(animation.data)
+    trackers = {"pane": Tracker(animation.data)}
+    if animation.data.get("spaces"):
+        trackers["workspace"] = Tracker(animation.data)
     check_at = 0
     sent = {}
     try:
@@ -119,30 +127,42 @@ def run():
                 time.sleep(0.5)
                 continue
             moving = False
-            live = set()
-            for agent in agents:
-                pane = agent["pane_id"]
-                live.add(agent.get("terminal_id") or pane)
-                fade = animation.seconds["done"]
-                state, age = tracker.update(agent, now, fade)
-                pair = animation.sample(
-                    state, age, tracker.selections.get(agent.get("terminal_id") or pane)
-                )[:2]
-                moving |= state in ("working", "blocked") or (
-                    state == "done" and age < fade
-                )
-                if (
-                    now - sent.get(pane, 0) > 1.8
-                    or (agent.get("tokens") or {}).get(pair[0]) != pair[1]
-                ):
-                    try:
-                        report(pane, pair)
-                    except (OSError, ValueError, RuntimeError):
-                        continue
-                    sent[pane] = now
-            tracker.prune(live)
-            for pane in sent.keys() - {a["pane_id"] for a in agents}:
-                del sent[pane]
+            groups = {"pane": agents}
+            if "workspace" in trackers:
+                try:
+                    groups["workspace"] = api("workspace.list")["workspaces"]
+                except (OSError, ValueError, RuntimeError):
+                    pass  # Keep pane updates running during workspace API errors.
+            for kind, items in groups.items():
+                tracker = trackers[kind]
+                live = set()
+                for agent in items:
+                    target = (kind, agent[kind + "_id"])
+                    live.add(agent.get("terminal_id") or target[1])
+                    fade = animation.seconds["done"]
+                    state, age = tracker.update(agent, now, fade)
+                    pair = animation.sample(
+                        state,
+                        age,
+                        tracker.selections.get(agent.get("terminal_id") or target[1]),
+                    )[:2]
+                    moving |= state in ("working", "blocked") or (
+                        state == "done" and age < fade
+                    )
+                    if (
+                        now - sent.get(target, 0) > 1.8
+                        or (agent.get("tokens") or {}).get(pair[0]) != pair[1]
+                    ):
+                        try:
+                            report(*target, pair)
+                        except (OSError, ValueError, RuntimeError):
+                            continue
+                        sent[target] = now
+                tracker.prune(live)
+                current = {item[kind + "_id"] for item in items}
+                for key in list(sent):
+                    if key[0] == kind and key[1] not in current:
+                        del sent[key]
             time.sleep(
                 max(
                     0.005,
@@ -152,9 +172,9 @@ def run():
             )
     finally:
         if SOCK.exists() and SOCK.stat().st_ino == inode:
-            for a in api("agent.list")["agents"]:
+            for target in sent:
                 try:
-                    report(a["pane_id"])
+                    report(*target)
                 except (ValueError, OSError, RuntimeError):
                     pass
         lock.close()

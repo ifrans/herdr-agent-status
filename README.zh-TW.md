@@ -50,6 +50,12 @@ sh launch.sh install
 
 首次執行 `herdr plugin action invoke herdr-agent-status.configure` 才會修改側欄。日後編輯個人設定後可用同一指令套用。移除時先執行 `herdr plugin action invoke herdr-agent-status.restore`，等原生側欄恢復後，再執行 `herdr plugin uninstall herdr-agent-status`。請勿同時連結另一份副本。
 
+## 在 Spaces 顯示工作區狀態
+
+安裝後執行 `sh launch.sh spaces on`，即可為每個工作區顯示一個狀態圖示。執行 `sh launch.sh spaces off` 可還原原本的 Spaces 版面，Agents 會繼續運作。預設值為 `"spaces": false`，重新啟動後會保留設定。
+
+工作區採用 Herdr 提供的彙總狀態，沿用全域動畫與配色，並各自計時。個別 Agent 的動畫設定只套用於 Agents。支援預設版面、單一普通的 `"state_icon"` 或 Icons 標準的五個連續欄位，並保留分支與 Git 狀態列。
+
 ## 切換與新增動畫
 
 在 Herdr 內執行 `herdr plugin action invoke herdr-agent-status.pick` 開啟即時預覽，也可以在專案目錄執行 `sh launch.sh pick`。用 ↑ ↓ 移動，Enter 套用，Esc 取消。星號標示目前的全域設定。
@@ -110,7 +116,7 @@ sh launch.sh remove
 
 ## 運作方式與隱私
 
-一個 Python 背景程序透過 Herdr 本機 Unix socket 讀取 Agent 清單，只寫入顯示用的欄位。工作動畫最多共用 128 條顏色規則，每組最多 16 條，以零寬字元選擇明暗。圖標後方的分隔點由 Herdr 控制。沒有動畫時每 400 毫秒檢查一次。若背景程序中斷，狀態欄位會在四秒後過期，可執行 `sh launch.sh configure` 恢復。
+一個 Python 背景程序透過 Herdr 本機 Unix socket 讀取 Agent 清單與選用的工作區清單，只寫入顯示用的欄位。工作動畫最多共用 128 條顏色規則，每組最多 16 條，以零寬字元選擇明暗。圖標後方的分隔點由 Herdr 控制。沒有動畫時每 400 毫秒檢查一次。若背景程序中斷，狀態欄位會在四秒後過期，可執行 `sh launch.sh configure` 恢復。
 
 插件不讀取終端捲動歷史，也不對外傳送資料。Herdr 傳回的清單可能包含標題和工作目錄。插件使用識別碼、Agent 名稱、焦點、任務狀態、完成次數和顯示欄位。啟動失敗時請查看個人設定目錄內的 `worker.log`，分享前請遮蔽私人路徑。
 

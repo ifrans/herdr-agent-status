@@ -80,6 +80,7 @@ PALETTES = {
 def validate(data):
     check(isinstance(data, dict), "configuration")
     check(type(data.get("fps")) is int and 5 <= data["fps"] <= 30, "fps (5–30)")
+    check(isinstance(data.get("spaces", False), bool), "spaces")
     palette = data.get("palette", "preset")
     check(isinstance(palette, str) and palette in PALETTES, "palette")
     check(duration(data.get("color_cycle_seconds", 6)), "color_cycle_seconds")
@@ -328,7 +329,7 @@ class Tracker:
             self.selections.pop(key, None)
 
     def update(self, agent, now, fade):
-        key = agent.get("terminal_id") or agent["pane_id"]
+        key = agent.get("terminal_id") or agent.get("pane_id") or agent["workspace_id"]
         status = agent["agent_status"]
         seq = agent.get("completion_seq") or 0
         prev, oldseq, start, finished, unseen = self.history.get(

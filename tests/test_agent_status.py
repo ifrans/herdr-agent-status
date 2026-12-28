@@ -168,6 +168,45 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(manage.render(installed, anim), installed)
             self.assertEqual(manage.restore(installed), text)
 
+    def test_spaces_opt_in_and_restore(self):
+        icons = ", ".join(
+            '{ token = "$icon_' + state + '", fg = "#abcdef" }'
+            for state in ("working", "blocked", "done", "idle", "unknown")
+        )
+        custom = BASE.replace('"state_icon","workspace"', icons + ',"workspace"')
+        enabled = Animation(dict(defaults(), spaces=True))
+        disabled = Animation(defaults())
+        for text in ("", BASE, custom, custom.replace("\n", "\r\n")):
+            original = manage.render(text, disabled)
+            installed = manage.render(original, enabled)
+            sidebar = tomllib.loads(installed)["ui"]["sidebar"]
+            for panel in ("agents", "spaces"):
+                self.assertEqual(sidebar[panel]["rows"][0][0]["token"], "$hp_working0")
+            self.assertEqual(manage.render(installed, enabled), installed)
+            self.assertEqual(manage.render(installed, disabled), original)
+            self.assertEqual(manage.restore(installed), text)
+            with self.assertRaises(ValueError):
+                manage.restore(installed.replace("$hp_rest", "$edited"))
+
+    def test_reject_unsupported_spaces(self):
+        with self.assertRaises(ValueError):
+            validate(dict(defaults(), spaces="off"))
+        custom = BASE.replace('"state_icon","workspace"', '"$other","workspace"')
+        with self.assertRaises(ValueError):
+            manage.render(custom, Animation(dict(defaults(), spaces=True)))
+
+    def test_workspace_timers_are_independent(self):
+        tracker = Tracker(defaults())
+        first = dict(workspace_id="w1", agent_status="working", focused=False)
+        second = dict(workspace_id="w2", agent_status="idle", focused=True)
+        self.assertEqual(tracker.update(first, 0, 1)[0], "working")
+        first["agent_status"] = "done"
+        self.assertEqual(tracker.update(first, 1, 1)[0], "done")
+        self.assertEqual(tracker.update(second, 10, 1)[0], "idle")
+        self.assertEqual(tracker.update(first, 10, 1)[0], "done")
+        first["focused"] = True
+        self.assertEqual(tracker.update(first, 11, 1)[0], "idle")
+
     def test_unrelated_edits_survive(self):
         txt = manage.render(BASE, Animation(defaults())).replace(
             "row_gap=1", "row_gap=0"

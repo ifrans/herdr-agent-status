@@ -1,5 +1,6 @@
 {
   "fps": 24,
+  "spaces": false,
   "active": "star",
   "palette": "rainbow",
   "color_cycle_seconds": 6,

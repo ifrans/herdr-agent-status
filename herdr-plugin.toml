@@ -1,9 +1,9 @@
 id = "herdr-agent-status"
 name = "Herdr Agent Status"
-version = "0.4.1"
+version = "0.5.0"
 min_herdr_version = "0.9.5"
 platforms = ["macos", "linux"]
-description = "One animated status light for each agent in the Herdr TUI."
+description = "One animated status light for agents and optional workspace summaries in the Herdr TUI."
 [[startup]]
 command = ["sh", "launch.sh", "start"]
 [[actions]]

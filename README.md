@@ -51,6 +51,12 @@ The installer backs up an existing Herdr config before the first edit. It replac
 
 Run `herdr plugin action invoke herdr-agent-status.configure` once to opt in to the sidebar edit. Use the same action after changing personal settings. To remove a managed install, run `herdr plugin action invoke herdr-agent-status.restore`, wait until the original sidebar returns, then run `herdr plugin uninstall herdr-agent-status`. Do not link a second copy.
 
+## Show workspace status in Spaces
+
+After installation, run `sh launch.sh spaces on` to show one icon per workspace. Run `sh launch.sh spaces off` to restore the previous Spaces layout and keep Agents active. The setting defaults to `"spaces": false` and survives restarts.
+
+Herdr supplies each workspace’s aggregate status. Spaces uses the global animation and palette with independent timers. Per-agent overrides apply only to Agents. The installer supports the default layout, a single plain `"state_icon"`, or the standard five consecutive Icons fields. It preserves branch and Git status rows.
+
 ## Change the animation
 
 Run `herdr plugin action invoke herdr-agent-status.pick` inside Herdr for a live preview or run `sh launch.sh pick` in the project folder. Use ↑ ↓ to move, Enter to apply and Esc to cancel. An asterisk marks the current global choice.
@@ -109,7 +115,7 @@ Run this **before deleting the checkout**. The command stops the worker, restore
 
 ## How it works
 
-One Python process reads the local agent list through Herdr's Unix socket. It writes display metadata only. Working animations share up to 128 color rules in groups of 16. Invisible characters select shades. Herdr controls the separator after the icon. With no animation, polling slows to once every 400 ms. A missing worker's tokens expire after four seconds. Run `sh launch.sh configure` to restart it.
+One Python process reads the local agent list and optionally the workspace list through Herdr's Unix socket. It writes display metadata only. Working animations share up to 128 color rules in groups of 16. Invisible characters select shades. Herdr controls the separator after the icon. With no animation, polling slows to once every 400 ms. A missing worker's tokens expire after four seconds. Run `sh launch.sh configure` to restart it.
 
 Agent Status does not read terminal scrollback or send anything over the network. Herdr's agent list can include titles and working directories. The worker uses IDs, agent names, focus, lifecycle state, completion counters and display tokens. Check `worker.log` in the plugin config directory for startup errors. Redact local paths before sharing logs.
 
